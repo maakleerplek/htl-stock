@@ -222,7 +222,11 @@ export const SESSION_STATUS_LABELS: Record<SessionStatus, string> = {
   ...DISCARD_KIND_LABELS, paid: 'Paid', unverified: 'Not verified (order cancelled)', open: 'Open, not paid yet',
 };
 /** One laser session: the name is whatever was typed (a person or a project). */
-export interface LaserSessionUse { date: string; name: string; minutes: number; status: SessionStatus; reason: string | null; project?: string | null }
+export interface LaserSessionUse {
+  date: string; name: string; minutes: number; status: SessionStatus; reason: string | null; project?: string | null;
+  /** When the cutting began (ISO): `date` is when it was paid or deleted, which can be hours later. */
+  startedAt?: string;
+}
 
 /**
  * Every laser session in the period, newest first: open and paid ones from the
@@ -245,13 +249,16 @@ export function laserSessionList(
     const status = !s.paid_at ? 'open'
       : s.order_ref && counted.has(s.order_ref) ? (volunteerOrders.has(s.order_ref) ? 'volunteer' : 'paid')
       : 'unverified';
-    out.push({ date, name: s.name, minutes: s.total_time / 60, status, reason: s.order_ref, project: s.project_name ?? null });
+    out.push({ date, name: s.name, minutes: s.total_time / 60, status, reason: s.order_ref, project: s.project_name ?? null, startedAt: s.created });
   }
   for (const r of discarded) {
     if (r.source !== 'session' || !inPeriod(r.discarded_at)) continue;
     const ref = /SO-\d+/.exec(r.reason ?? '')?.[0];
     if (ref && paidRefs.has(ref)) continue;   // booked by hand on a paid session's order: not twice
-    out.push({ date: r.discarded_at, name: r.session_name ?? '?', minutes: r.seconds / 60, status: r.kind ?? 'none', reason: r.reason });
+    out.push({
+      date: r.discarded_at, name: r.session_name ?? '?', minutes: r.seconds / 60, status: r.kind ?? 'none', reason: r.reason,
+      startedAt: new Date(Date.parse(r.discarded_at) - r.seconds * 1000).toISOString(),
+    });
   }
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }

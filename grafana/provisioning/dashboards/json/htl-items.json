@@ -1189,7 +1189,15 @@
       },
       "fieldConfig": {
         "defaults": {
-          "noValue": ""
+          "noValue": "",
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 12,
+            "showPoints": "never"
+          },
+          "min": 0
         },
         "overrides": [
           {
@@ -1284,14 +1292,15 @@
           "noValue": "",
           "custom": {
             "drawStyle": "bars",
-            "fillOpacity": 85,
+            "fillOpacity": 90,
             "lineWidth": 0,
             "barAlignment": 0,
             "stacking": {
               "mode": "normal",
               "group": "A"
             },
-            "showPoints": "never"
+            "showPoints": "never",
+            "barWidthFactor": 0.85
           },
           "decimals": 0,
           "min": 0
@@ -1356,9 +1365,8 @@
           "options": {
             "conversions": [
               {
-                "targetField": "period",
-                "destinationType": "time",
-                "dateFormat": "YYYY-MM-DD"
+                "targetField": "time",
+                "destinationType": "time"
               }
             ],
             "fields": {}
@@ -1517,7 +1525,7 @@
             "properties": [
               {
                 "id": "description",
-                "value": "Margin on paid units, minus cost price \u00d7 (volunteer + internal use). A part without supplier price counts its full revenue as profit."
+                "value": "Margin on paid units, minus cost price × (volunteer + internal use). A part without supplier price counts its full revenue as profit."
               }
             ]
           }

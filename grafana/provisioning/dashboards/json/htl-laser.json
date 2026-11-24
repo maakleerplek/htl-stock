@@ -175,7 +175,7 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Laser time per period",
+      "title": "Laser time per hour / day",
       "datasource": {
         "type": "yesoreyeram-infinity-datasource",
         "uid": "htl-analytics"
@@ -209,23 +209,24 @@
         "x": 0,
         "y": 7,
         "w": 24,
-        "h": 9
+        "h": 10
       },
       "fieldConfig": {
         "defaults": {
           "noValue": "",
           "custom": {
-            "fillOpacity": 0,
-            "lineWidth": 2,
+            "fillOpacity": 90,
+            "lineWidth": 0,
             "gradientMode": "none",
-            "drawStyle": "line",
-            "lineInterpolation": "smooth",
-            "showPoints": "auto",
-            "pointSize": 4,
+            "drawStyle": "bars",
+            "showPoints": "never",
             "stacking": {
-              "mode": "none",
+              "mode": "normal",
               "group": "A"
-            }
+            },
+            "barAlignment": 0,
+            "barWidthFactor": 0.85,
+            "axisLabel": "minutes"
           },
           "decimals": 0,
           "unit": "m",
@@ -242,7 +243,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "green"
+                  "fixedColor": "#A8401A"
                 }
               }
             ]
@@ -257,7 +258,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "purple"
+                  "fixedColor": "#4A5C22"
                 }
               }
             ]
@@ -272,7 +273,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "orange"
+                  "fixedColor": "#ECB47C"
                 }
               }
             ]
@@ -287,7 +288,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "red"
+                  "fixedColor": "#B3261E"
                 }
               }
             ]
@@ -299,20 +300,18 @@
             },
             "properties": [
               {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": false,
+                  "tooltip": false,
+                  "viz": true
+                }
+              },
+              {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "text"
-                }
-              },
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    10,
-                    6
-                  ]
                 }
               }
             ]
@@ -323,7 +322,7 @@
         "legend": {
           "showLegend": true,
           "displayMode": "table",
-          "placement": "right",
+          "placement": "bottom",
           "calcs": [
             "sum"
           ]
@@ -333,16 +332,15 @@
           "sort": "desc"
         }
       },
-      "description": "Minutes on the laser per day (up to 31 days), week or month, by kind of use.",
+      "description": "Minutes on the laser, by kind of use. Up to 7 days: per hour, at the time the cutting ran (a session is spread over the hours it took). Up to 31 days: per day. Longer: per week or month.",
       "transformations": [
         {
           "id": "convertFieldType",
           "options": {
             "conversions": [
               {
-                "targetField": "period",
-                "destinationType": "time",
-                "dateFormat": "YYYY-MM-DD"
+                "targetField": "time",
+                "destinationType": "time"
               }
             ],
             "fields": {}

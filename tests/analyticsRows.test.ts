@@ -36,7 +36,17 @@ describe('analytics rows', () => {
     ];
     const rows = laserTrendRows({ ...empty, sessions }, 3, 'day', now);
     expect(rows).toHaveLength(4);
-    expect(rows.find(r => r.period === '2026-11-13')).toMatchObject({ Open: 15, Total: 15, Paid: 0 });
+    expect(rows.find(r => r.time === new Date(2026, 10, 13).getTime())).toMatchObject({ Open: 15, Total: 15, Paid: 0 });
+  });
+
+  it('spreads a session over the hours it ran, from when it started', () => {
+    const now = new Date(2026, 10, 13, 15, 0).getTime();
+    const sessions = [{ name: 'A', created: new Date(2026, 10, 13, 10, 50).toISOString(), total_time: 1200, paid_at: new Date(2026, 10, 13, 14, 0).toISOString(), order_ref: null }];
+    const rows = laserTrendRows({ ...empty, sessions }, 1, 'hour', now);
+    const at = (h: number) => rows.find(r => r.time === new Date(2026, 10, 13, h).getTime());
+    expect(at(10)).toMatchObject({ Total: 10 });
+    expect(at(11)).toMatchObject({ Total: 10 });
+    expect(at(14)).toMatchObject({ Total: 0 });
   });
 
   it('puts laser minutes on the weekday and start hour', () => {

@@ -18,8 +18,6 @@ import { htlWorkshops } from '../src/lib/workshops';
 
 const DAY = 86_400_000;
 const r2 = (n: number) => Math.round(n * 100) / 100;
-/** Local YYYY-MM-DD: buckets start at local midnight, toISOString would give the day before. */
-const day = (t: number) => new Date(t).toLocaleDateString("sv");
 /** "2026-11-12T21:36:24.2096" -> "2026-11-12 21:36". */
 const minute = (iso: string) => iso.slice(0, 16).replace("T", " ");
 
@@ -91,7 +89,7 @@ export function profitTrendRows(d: AnalyticsData, days?: number, now = new Date(
   return profitTrend({
     entries: d.tracking, parts: d.parts, lines: d.lines, sessions: d.sessions, discarded: d.discarded,
     unassignedSeconds: d.unassignedSeconds, pricePerLaserMinute: p.perMinute, pricePerGram: p.perGram, days, now,
-  }).map(b => ({ period: day(b.from.getTime()), ...Object.fromEntries(PROFIT_SERIES.map(s => [s, r2(b.bySeries[s])])), net: r2(b.net) }));
+  }).map(b => ({ time: b.from.getTime(), ...Object.fromEntries(PROFIT_SERIES.map(s => [s, r2(b.bySeries[s])])), net: r2(b.net) }));
 }
 
 // ---- Items ----
@@ -181,7 +179,7 @@ export function stockSalesRows(d: AnalyticsData, kind: SaleKind, days: number | 
   const sold = salesPerBucket(d.tracking, buckets, bucket, kind);
   const best = [...sold].map(([id, row]) => ({ id, total: row.reduce((s, n) => s + n, 0) })).sort((a, b) => b.total - a.total).slice(0, top);
   return buckets.map((b, i) => ({
-    period: day(b),
+    time: b,
     ...Object.fromEntries(best.map(({ id }) => [d.parts.get(id)?.name ?? `Part #${id}`, sold.get(id)![i]])),
   }));
 }
@@ -196,22 +194,42 @@ export function laserSessionRows(d: AnalyticsData, days?: number): Row[] {
   }));
 }
 
-/** Laser minutes per day / week / month, one line per kind of use plus the total. */
-export function laserTrendRows(d: AnalyticsData, days: number | undefined, bucket: Bucket, now = Date.now()): Row[] {
+export type LaserBucket = Bucket | 'hour';
+const HOUR = 3_600_000;
+
+/**
+ * Laser minutes per hour / day / week / month, one column per kind of use plus the total, `time` in ms.
+ * A session counts from when the cutting began (not when it was paid) and, in hour buckets, is spread
+ * over the hours it ran.
+ */
+export function laserTrendRows(d: AnalyticsData, days: number | undefined, bucket: LaserBucket, now = Date.now()): Row[] {
   const list = laserSessionList(d.sessions, d.discarded, d.lines, days, new Date(now));
-  const first = Math.min(...list.map(s => Date.parse(s.date)));
-  const buckets = bucketRange(days ? now - days * DAY : Number.isFinite(first) ? first : now, now, bucket);
+  const startOf = (s: LaserSessionUse) => Date.parse(s.startedAt ?? s.date);
+  const first = Math.min(...list.map(startOf));
+  const from = days ? now - days * DAY : Number.isFinite(first) ? first : now;
+  const hourly = bucket === 'hour';
+  const floor = (t: number) => hourly ? Math.floor(t / HOUR) * HOUR : bucketStart(t, bucket);
+  const buckets = hourly ? Array.from({ length: Math.max(0, Math.floor((now - floor(from)) / HOUR) + 1) }, (_, i) => floor(from) + i * HOUR)
+    : bucketRange(from, now, bucket);
   const index = new Map(buckets.map((b, i) => [b, i]));
   const kind = (s: LaserSessionUse) => s.status === 'open' ? 'Open' : s.status === 'unverified' ? 'Not verified'
     : s.status === 'volunteer' || s.status === 'workshop' ? 'Volunteer / workshop' : 'Paid';
   const KINDS = ['Paid', 'Volunteer / workshop', 'Open', 'Not verified', 'Total'] as const;
-  const out = buckets.map(b => ({ period: day(b), ...Object.fromEntries(KINDS.map(k => [k, 0])) } as Record<string, number | string>));
+  const out = buckets.map(b => ({ time: b, ...Object.fromEntries(KINDS.map(k => [k, 0])) } as Record<string, number>));
+  const add = (i: number | undefined, s: LaserSessionUse, minutes: number) => {
+    if (i === undefined) return;
+    for (const k of [kind(s), 'Total']) out[i][k] += minutes;
+  };
   for (const s of list) {
-    const i = index.get(bucketStart(Date.parse(s.date), bucket));
-    if (i === undefined) continue;
-    for (const k of [kind(s), 'Total']) out[i][k] = r2((out[i][k] as number) + s.minutes);
+    const t0 = startOf(s);
+    if (!hourly) { add(index.get(floor(t0)), s, s.minutes); continue; }
+    for (let h = floor(t0), left = s.minutes; left > 1e-9; h += HOUR) {
+      const inHour = Math.min(left, (h + HOUR - Math.max(t0, h)) / 60_000);
+      add(index.get(h), s, inHour);
+      left -= inHour;
+    }
   }
-  return out;
+  return out.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, k === 'time' ? v : r2(v)])));
 }
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

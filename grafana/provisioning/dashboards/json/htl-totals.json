@@ -243,7 +243,7 @@
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Profit per period",
+      "title": "Profit per day / week / month",
       "datasource": {
         "type": "yesoreyeram-infinity-datasource",
         "uid": "htl-analytics"
@@ -283,17 +283,19 @@
         "defaults": {
           "noValue": "",
           "custom": {
-            "fillOpacity": 85,
+            "fillOpacity": 90,
             "lineWidth": 0,
             "gradientMode": "none",
             "drawStyle": "bars",
-            "barAlignment": 1,
-            "barWidthFactor": 0.8,
+            "barAlignment": 0,
+            "barWidthFactor": 0.85,
             "stacking": {
               "mode": "normal",
               "group": "A"
             },
-            "showPoints": "never"
+            "showPoints": "never",
+            "axisLabel": "EUR",
+            "axisSoftMin": 0
           },
           "decimals": 2,
           "unit": "currencyEUR"
@@ -309,7 +311,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "green"
+                  "fixedColor": "#4A5C22"
                 }
               }
             ]
@@ -324,7 +326,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "yellow"
+                  "fixedColor": "#7F4A12"
                 }
               }
             ]
@@ -339,7 +341,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "blue"
+                  "fixedColor": "#34505E"
                 }
               }
             ]
@@ -354,7 +356,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "orange"
+                  "fixedColor": "#5B5C55"
                 }
               }
             ]
@@ -369,7 +371,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "red"
+                  "fixedColor": "#A8401A"
                 }
               }
             ]
@@ -384,7 +386,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "purple"
+                  "fixedColor": "#2F4F85"
                 }
               }
             ]
@@ -399,7 +401,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "dark-green"
+                  "fixedColor": "#CCDC9C"
                 }
               }
             ]
@@ -414,7 +416,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "dark-orange"
+                  "fixedColor": "#ECB47C"
                 }
               }
             ]
@@ -433,7 +435,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "text"
+                  "fixedColor": "#171717"
                 }
               },
               {
@@ -445,12 +447,20 @@
                 "value": 2
               },
               {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
                 "id": "custom.showPoints",
                 "value": "always"
               },
               {
                 "id": "custom.pointSize",
                 "value": 6
+              },
+              {
+                "id": "custom.lineInterpolation",
+                "value": "linear"
               },
               {
                 "id": "custom.stacking",
@@ -461,7 +471,7 @@
               },
               {
                 "id": "custom.barAlignment",
-                "value": 1
+                "value": 0
               }
             ]
           }
@@ -488,9 +498,8 @@
           "options": {
             "conversions": [
               {
-                "targetField": "period",
-                "destinationType": "time",
-                "dateFormat": "YYYY-MM-DD"
+                "targetField": "time",
+                "destinationType": "time"
               }
             ],
             "fields": {}

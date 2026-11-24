@@ -82,7 +82,7 @@ function data(): Promise<AnalyticsData> {
   return inflight;
 }
 
-interface Query { days?: number; kind: SaleKind; bucket: Bucket; q: URLSearchParams }
+interface Query { days?: number; kind: SaleKind; bucket: Bucket | 'hour'; q: URLSearchParams }
 const pick = <T extends string>(v: string | null, allowed: readonly T[], fallback: T): T => allowed.find(a => a === v) ?? fallback;
 
 const ROUTES: Record<string, (d: AnalyticsData, a: Query) => Row[]> = {
@@ -95,7 +95,7 @@ const ROUTES: Record<string, (d: AnalyticsData, a: Query) => Row[]> = {
   '/parts': d => rows.partRows(d),
   '/stock-history': (d, a) => rows.stockLevelRows(d, rows.partId(d, a.q.get('part')), a.days),
   '/days-left': (d, a) => rows.daysLeftRows(d, a.days),
-  '/stock-sales': (d, a) => rows.stockSalesRows(d, a.kind, a.days, a.bucket),
+  '/stock-sales': (d, a) => rows.stockSalesRows(d, a.kind, a.days, a.bucket === 'hour' ? 'day' : a.bucket),
   '/laser': (d, a) => rows.laserSessionRows(d, a.days),
   '/laser-trend': (d, a) => rows.laserTrendRows(d, a.days, a.bucket),
   '/laser-heatmap': (d, a) => rows.laserHeatmapRows(d, a.days),
@@ -123,7 +123,7 @@ createServer((req, res) => {
   const query: Query = {
     days, q: url.searchParams,
     kind: pick(url.searchParams.get('kind'), ['all', 'paid', 'volunteer'], 'all'),
-    bucket: pick(url.searchParams.get('bucket'), ['day', 'week', 'month'], days === undefined ? 'month' : days <= 31 ? 'day' : 'week'),
+    bucket: pick(url.searchParams.get('bucket'), ['hour', 'day', 'week', 'month'], days === undefined ? 'month' : days <= 7 ? 'hour' : days <= 31 ? 'day' : 'week'),
   };
   data().then(d => send(200, route(d, query))).catch(e => {
     console.error(`[analytics] ${url.pathname}: ${e instanceof Error ? e.message : e}`);
