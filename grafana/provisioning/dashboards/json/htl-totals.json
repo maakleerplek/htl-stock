@@ -319,7 +319,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Wood"
+              "options": "Lasermaterials"
             },
             "properties": [
               {

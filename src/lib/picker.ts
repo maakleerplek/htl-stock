@@ -21,4 +21,4 @@ export function pickerCategories(items: ItemData[]): string[] {
 }
 
 /** The wood category, for "Buy wood" on the laser page. */
-export const woodCategory = (items: ItemData[]) => pickerCategories(items).find(c => /wood|hout/i.test(c)) ?? null;
+export const woodCategory = (items: ItemData[]) => pickerCategories(items).find(c => /^lasermaterials$/i.test(c)) ?? null;

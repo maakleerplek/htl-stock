@@ -8,7 +8,7 @@ import type { ItemData } from '../api/types';
 
 const ROTATE_MS = 6000;
 // Drinks first, then wood (for the lasercutter); other stock is not advertised.
-const rank = (i: ItemData) => (/drink|drank/i.test(i.category) ? 0 : /wood|hout/i.test(i.category) ? 1 : 2);
+const rank = (i: ItemData) => (/drink|drank/i.test(i.category) ? 0 : /^lasermaterials$/i.test(i.category) ? 1 : 2);
 
 /** "Want to buy?": one item for sale at a time, drinks then wood, each in a random order. Add to cart works like a scan. */
 export default function BuyCarousel({ onAdd }: { onAdd: (item: ItemData) => void }) {
@@ -50,7 +50,7 @@ export default function BuyCarousel({ onAdd }: { onAdd: (item: ItemData) => void
                     <ImageDisplay imagePath={item.image} alt="" width={64} height={64} />
                 </div>
                 <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold text-grafiet">Want to buy? {rank(item) === 0 ? 'A drink' : 'Wood for the laser'}</p>
+                    <p className="text-xs font-semibold text-grafiet">Want to buy? {rank(item) === 0 ? 'A drink' : 'Material for the laser'}</p>
                     <p className="font-semibold leading-tight line-clamp-2">{displayName(item.name)}</p>
                     <p className="text-lg font-semibold tabular-nums">€{item.price.toFixed(2)}</p>
                 </div>
