@@ -10,7 +10,7 @@ function tone(category: string | null): { light: string; deep: string } {
     if (!category) return { light: 'bg-brand-accent', deep: 'bg-grafiet' };
     if (/drink|drank/i.test(category)) return { light: 'bg-blue-200', deep: 'bg-blue-600' };
     if (/filament/i.test(category)) return { light: 'bg-emerald-300', deep: 'bg-emerald-600' };
-    if (/wood|hout/i.test(category)) return { light: 'bg-amber-300', deep: 'bg-amber-700' };
+    if (/^lasermaterials$/i.test(category)) return { light: 'bg-amber-300', deep: 'bg-amber-700' };
     return { light: 'bg-purple-300', deep: 'bg-[#4B3A7A]' };
 }
 

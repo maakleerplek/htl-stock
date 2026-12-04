@@ -8,16 +8,16 @@ const item = (id: number, name: string, category: string, over: Partial<ItemData
 
 describe('product grid', () => {
   const items = [
-    item(1, 'Cola', 'Drinks'), item(2, '4mm MDF', 'Wood'), item(2, '4mm MDF', 'Wood'),   // same part twice
-    item(3, 'Empty', 'Wood', { quantity: 0 }), item(4, 'Free', 'Drinks', { price: 0 }),
+    item(1, 'Cola', 'Drinks'), item(2, '4mm MDF', 'Lasermaterials'), item(2, '4mm MDF', 'Lasermaterials'),   // same part twice
+    item(3, 'Empty', 'Lasermaterials', { quantity: 0 }), item(4, 'Free', 'Drinks', { price: 0 }),
     item(5, 'Lasercutter', 'Machinegebruik'), item(6, 'PLA White', 'Filament'),
   ];
   it('sells what is in stock with a price, once per part, no machines', () => {
     expect(pickerItems(items, null).map(i => i.id)).toEqual([2, 1, 6]);
-    expect(pickerItems(items, 'Wood').map(i => i.id)).toEqual([2]);
+    expect(pickerItems(items, 'Lasermaterials').map(i => i.id)).toEqual([2]);
   });
   it('shows drinks first and finds the wood for Buy wood', () => {
-    expect(pickerCategories(items)).toEqual(['Drinks', 'Filament', 'Wood']);
-    expect(woodCategory(items)).toBe('Wood');
+    expect(pickerCategories(items)).toEqual(['Drinks', 'Filament', 'Lasermaterials']);
+    expect(woodCategory(items)).toBe('Lasermaterials');
   });
 });
