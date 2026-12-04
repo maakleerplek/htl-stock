@@ -20,6 +20,11 @@ describe('requiredAccess', () => {
     ]) expect(requiredAccess('POST', path), path).toBe('volunteer');
   });
 
+  it('shows order data to volunteers only', () => {
+    for (const path of ['/api/order/so/', '/api/order/so-extra-line/', '/api/order/po/', '/api/order/po-line/'])
+      expect(requiredAccess('GET', path), path).toBe('volunteer');
+  });
+
   it('keeps other writes for volunteers', () => {
     expect(requiredAccess('POST', '/api/stock/add/')).toBe('volunteer');
     expect(requiredAccess('POST', '/api/stock/remove/')).toBe('volunteer');

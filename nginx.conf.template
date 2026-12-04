@@ -131,7 +131,7 @@ server {
 
     # Catalogue: anyone may read, volunteers may write. Writes are sent on to
     # the checked location below; rewrite...last is one of the safe uses of if.
-    location ~ ^/api/(part|stock|company|order|barcode|pricing|audit)/ {
+    location ~ ^/api/(part|stock|company|barcode|pricing|audit)/ {
         if ($request_method !~ ^(GET|HEAD)$) {
             rewrite ^ /__volunteer$uri last;
         }
