@@ -22,6 +22,7 @@ interface ShoppingWindowProps {
 
 // v2: cart entries are keyed by part ID. Carts from before hold stock item IDs.
 const CART_STORAGE_KEY = 'stockManagerCartItems.v2';
+const SALE_KEY_STORAGE = 'stockManagerSaleKey';
 
 /** The last scan put in the cart: kept outside the component, so it survives a remount. */
 let handledScanId: number | null = null;
@@ -72,8 +73,12 @@ export default function ShoppingWindow({ scanEvent, onCheckoutResultChange, lase
     const machineCart: CheckoutCart = { items: [], ...typedToCart(typedJobs), cuts: laserInCheckout.map(s => s.id) };
     const cart: CheckoutCart = { ...machineCart, items: cartItems.map(i => ({ part: i.id, quantity: i.cartQuantity })) };
     // Priced as a normal sale, so the cart can show what it would have cost; booked with volunteer on.
-    const { bill, error: billError } = useBill(cart);
     const volunteerCart: CheckoutCart = { ...cart, items: cartItems.map(i => ({ part: i.id, quantity: i.cartQuantity, lab: isLabMaterial(i) })), volunteer: true };
+    const priced = useBill(cart);
+    // A part without a price cannot be sold, but a volunteer may still take it for free.
+    const free = useBill(visitorFree ? volunteerCart : cart);
+    const bill = priced.bill ?? (visitorFree ? free.bill : null);
+    const billError = visitorFree ? free.error : priced.error;
     const extras = bill?.extras ?? [];
     const minimumTopUp = bill?.top_up ?? 0;
     const extraCosts = extras.reduce((sum, e) => sum + e.quantity * e.unit_price, 0) + minimumTopUp;
@@ -97,9 +102,6 @@ export default function ShoppingWindow({ scanEvent, onCheckoutResultChange, lase
                 : () => setTypedJobs(jobs => jobs.filter((_, i) => i !== job)),
         };
     });
-    // One key per sale: a retry after a network error books nothing twice. A new cart gets a new key.
-    const saleKey = useRef<{ cart: string; key: string } | null>(null);
-
     // The last sale, for the invoice PDF on the payment screen.
     const [invoice, setInvoice] = useState<Invoice | null>(null);
     const setCheckedOut = useCallback((result: { total: number; description: string; free?: boolean } | null) => {
@@ -169,9 +171,14 @@ export default function ShoppingWindow({ scanEvent, onCheckoutResultChange, lase
     const sell = async (sellCart: CheckoutCart) => {
         const freeSale = !!sellCart.volunteer;
         const cartKey = JSON.stringify(sellCart);
-        if (saleKey.current?.cart !== cartKey) saleKey.current = { cart: cartKey, key: crypto.randomUUID() };
-        const sale = await checkoutApi.checkout(sellCart, saleKey.current.key);
-        saleKey.current = null;
+        // One key per sale: a retry books nothing twice, also after a reload. Only for a few
+        // minutes, so the same cart bought later is a new sale.
+        let pending: { cart: string; key: string; at: number } | null = null;
+        try { pending = JSON.parse(localStorage.getItem(SALE_KEY_STORAGE) ?? 'null'); } catch { /* start a new key */ }
+        if (pending?.cart !== cartKey || Date.now() - pending.at > 5 * 60_000) pending = { cart: cartKey, key: crypto.randomUUID(), at: Date.now() };
+        localStorage.setItem(SALE_KEY_STORAGE, JSON.stringify(pending));
+        const sale = await checkoutApi.checkout(sellCart, pending.key);
+        localStorage.removeItem(SALE_KEY_STORAGE);
         // The sale ran on the checkout server, not through the InvenTree client: stock changed.
         invalidateInventree();
         if (sale.warning) addToast(sale.warning, 'warning');

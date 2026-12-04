@@ -246,53 +246,60 @@ function AppContent() {
 
       const part = await inventreeClient.createPart(partData);
 
-      if (formData.image) {
-        await inventreeClient.uploadPartImage(part.pk, formData.image);
-      }
+      // The part exists now: a failure below must not make someone add it a second time.
+      try {
 
-      // What customers pay is a sale price on the part, not the stock item's
-      // purchase_price. Putting it on the stock item made InvenTree report the
-      // selling price as the cost of goods, so every margin came out as zero.
-      if (numericFields.sellingPrice > 0) {
-        try {
-          await inventreeClient.setSalePrice(part.pk, numericFields.sellingPrice, formData.sellingPriceCurrency);
-        } catch (priceErr) {
-          console.warn('[App] Could not set the selling price:', priceErr);
-          addToast('Part created, but the selling price could not be saved. Set it in InvenTree.', 'warning');
+        if (formData.image) {
+          await inventreeClient.uploadPartImage(part.pk, formData.image);
         }
-      }
 
-      // Create supplier part first so we can link the stock item to it
-      let supplierPartPk: number | undefined;
-      if (formData.supplier) {
-        const sku = formData.supplierSku.trim() || formData.barcode || formData.partName;
-        const supplierPart = await inventreeClient.createSupplierPart({
-          part: part.pk,
-          supplier: parseInt(formData.supplier),
-          SKU: sku,
-          ...(numericFields.packQty > 0 ? { pack_quantity: numericFields.packQty } : {}),
-        });
-        supplierPartPk = supplierPart.pk;
-      }
-
-      if (formData.initialQuantity && numericFields.locationId) {
-        await inventreeClient.createStockItem({
-          part: part.pk,
-          quantity: numericFields.initialQuantity,
-          location: numericFields.locationId,
-          notes: 'Initial stock from part creation',
-          ...(supplierPartPk ? { supplier_part: supplierPartPk } : {}),
-        });
-      }
-
-      // The barcode belongs to the part: stock items come and go as they are sold.
-      if (formData.barcode) {
-        try {
-          await inventreeClient.linkBarcodeToPart(formData.barcode, part.pk);
-        } catch (barcodeErr) {
-          console.warn('[App] Barcode link failed (IPN still set on part):', barcodeErr);
-          addToast('Part created, but the barcode could not be linked. Scanning via IPN still works.', 'warning');
+        // What customers pay is a sale price on the part, not the stock item's
+        // purchase_price. Putting it on the stock item made InvenTree report the
+        // selling price as the cost of goods, so every margin came out as zero.
+        if (numericFields.sellingPrice > 0) {
+          try {
+            await inventreeClient.setSalePrice(part.pk, numericFields.sellingPrice, formData.sellingPriceCurrency);
+          } catch (priceErr) {
+            console.warn('[App] Could not set the selling price:', priceErr);
+            addToast('Part created, but the selling price could not be saved. Set it in InvenTree.', 'warning');
+          }
         }
+
+        // Create supplier part first so we can link the stock item to it
+        let supplierPartPk: number | undefined;
+        if (formData.supplier) {
+          const sku = formData.supplierSku.trim() || formData.barcode || formData.partName;
+          const supplierPart = await inventreeClient.createSupplierPart({
+            part: part.pk,
+            supplier: parseInt(formData.supplier),
+            SKU: sku,
+            ...(numericFields.packQty > 0 ? { pack_quantity: numericFields.packQty } : {}),
+          });
+          supplierPartPk = supplierPart.pk;
+        }
+
+        if (formData.initialQuantity && numericFields.locationId) {
+          await inventreeClient.createStockItem({
+            part: part.pk,
+            quantity: numericFields.initialQuantity,
+            location: numericFields.locationId,
+            notes: 'Initial stock from part creation',
+            ...(supplierPartPk ? { supplier_part: supplierPartPk } : {}),
+          });
+        }
+
+        // The barcode belongs to the part: stock items come and go as they are sold.
+        if (formData.barcode) {
+          try {
+            await inventreeClient.linkBarcodeToPart(formData.barcode, part.pk);
+          } catch (barcodeErr) {
+            console.warn('[App] Barcode link failed (IPN still set on part):', barcodeErr);
+            addToast('Part created, but the barcode could not be linked. Scanning via IPN still works.', 'warning');
+          }
+        }
+      } catch (restErr) {
+        console.warn('[App] Part created, rest failed:', restErr);
+        addToast(`Part created, but not completely: ${getErrorMessage(restErr)}. Finish it in InvenTree, don't add it again.`, 'error');
       }
 
       reportCreateEvent(`Item: ${formData.partName}`, numericFields.initialQuantity || 1);

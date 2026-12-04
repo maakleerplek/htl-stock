@@ -159,7 +159,8 @@ export default function PurchaseOrderPage({ suppliers, prefillPartIds = [] }: Pu
                     image: stockItem?.image ?? null,
                 };
             });
-            setDrafts(prev => prev.map(d => d.draftId === draftId ? { ...d, orderLines: lines, loadingParts: false } : d));
+            // A slow answer for a supplier that is no longer selected is dropped.
+            setDrafts(prev => prev.map(d => d.draftId === draftId && d.selectedSupplier === supplierId ? { ...d, orderLines: lines, loadingParts: false } : d));
         } catch {
             setDrafts(prev => prev.map(d => d.draftId === draftId ? { ...d, loadingParts: false } : d));
         }
@@ -180,7 +181,7 @@ export default function PurchaseOrderPage({ suppliers, prefillPartIds = [] }: Pu
                 ? { ...d, selectedSupplier: supplierId, loadingParts: !!supplierId, orderLines: [] }
                 : d
         ));
-        if (supplierId) loadDraftParts(draftId, supplierId);
+        // The effect above loads the parts.
     };
 
     const updatePacks = (draftId: string, partPk: number, value: string) => {
@@ -215,6 +216,7 @@ export default function PurchaseOrderPage({ suppliers, prefillPartIds = [] }: Pu
         if (!draft) return;
 
         setConfirming(true);
+        let created: string | null = null;
         try {
             const ref = confirmModal.reference.trim() || `PO-${Date.now().toString().slice(-5)}`;
             const po = await inventreeClient.createPurchaseOrder({
@@ -222,6 +224,7 @@ export default function PurchaseOrderPage({ suppliers, prefillPartIds = [] }: Pu
                 reference: ref,
                 description: `Order for ${confirmModal.supplierName}`,
             });
+            created = po.reference;
             for (const line of confirmModal.lines) {
                 await inventreeClient.addPurchaseOrderLine({
                     order: po.pk,
@@ -242,7 +245,10 @@ export default function PurchaseOrderPage({ suppliers, prefillPartIds = [] }: Pu
         } catch (err) {
             setSubmitResults(prev => ({
                 ...prev,
-                [confirmModal.draftId]: { error: err instanceof Error ? err.message : 'Failed to create order' },
+                [confirmModal.draftId]: {
+                    error: (created ? `Order ${created} exists but is incomplete: fix it in the list instead of sending this again. ` : '')
+                        + (err instanceof Error ? err.message : 'Failed to create order'),
+                },
             }));
             setConfirmModal(null);
         } finally {
@@ -318,6 +324,10 @@ export default function PurchaseOrderPage({ suppliers, prefillPartIds = [] }: Pu
             setActionError('Nothing to receive — every quantity is zero.');
             return;
         }
+        if (Number.isNaN(locationPk)) {
+            setActionError('Choose a location first.');
+            return;
+        }
 
         setReceiving(true);
         setActionError(null);
@@ -384,13 +394,17 @@ export default function PurchaseOrderPage({ suppliers, prefillPartIds = [] }: Pu
 
     const handleIssue = async (poPk: number) => {
         setIssuingPk(poPk);
+        setActionError(null);
         try { await inventreeClient.issuePurchaseOrder(poPk); }
+        catch (err) { setActionError(err instanceof Error ? err.message : 'Could not issue the order'); }
         finally { setIssuingPk(null); }
     };
 
     const handleCancel = async (poPk: number) => {
         setCancellingPk(poPk);
+        setActionError(null);
         try { await inventreeClient.cancelPurchaseOrder(poPk); }
+        catch (err) { setActionError(err instanceof Error ? err.message : 'Could not cancel the order'); }
         finally { setCancellingPk(null); }
     };
 

@@ -252,6 +252,7 @@ def stop_if_esp_silent(now: float | None = None):
 
 def ticker():
     collecting = collecting_project()
+    sent, idle_ticks = None, 0
     while True:
         # One failed emit or DB call used to end this thread for good: no more
         # live updates and no ESP timeout, while the health check stayed OK.
@@ -264,7 +265,12 @@ def ticker():
                 broadcast_sessions()
             with state_lock:
                 payload = time_payload()
-            socketio.emit('time_update', payload)
+            # An idle laser changes nothing: don't redraw every page twice a second.
+            # Still every 5 s, so a page never stays behind after another emit.
+            idle_ticks += 1
+            if payload != sent or idle_ticks >= 10:
+                socketio.emit('time_update', payload)
+                sent, idle_ticks = payload, 0
         except Exception as e:
             print(f'[ticker] {e}')
         time.sleep(0.5)
